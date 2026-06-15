@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Backorder Prediction</title>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(to right, #667eea, #764ba2);
+            text-align: center;
+            padding: 50px;
+            color: white;
+        }
+
+        .container {
+            background: white;
+            color: black;
+            padding: 30px;
+            border-radius: 15px;
+            width: 450px;
+            margin: auto;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+        }
+
+        h2 {
+            margin-bottom: 10px;
+        }
+
+        p.desc {
+            font-size: 14px;
+            color: gray;
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            text-align: left;
+            margin-left: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        input {
+            width: 90%;
+            padding: 10px;
+            margin: 8px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            padding: 10px 25px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background: #5a67d8;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .safe {
+            background: #28a745;
+            color: white;
+        }
+
+        .danger {
+            background: #ff4d4d;
+            color: white;
+        }
+
+        .prob {
+            margin-top: 8px;
+            font-size: 14px;
+        }
+
+        .bar-container {
+            margin-top: 10px;
+            background: #ddd;
+            height: 10px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .bar {
+            height: 10px;
+            border-radius: 10px;
+        }
+
+        canvas {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>📦 Backorder Prediction</h2>
+
+    <p class="desc">
+        Predict whether a product will go on backorder using inventory and demand data.
+    </p>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <label>Inventory Level</label>
+        <input type="number" name="national_inv" placeholder="e.g. 50" required>
+
+        <label>Lead Time (days)</label>
+        <input type="number" name="lead_time" placeholder="e.g. 5" required>
+
+        <label>Forecast (3 Months)</label>
+        <input type="number" name="forecast_3_month" placeholder="e.g. 60" required>
+
+        <label>Sales (1 Month)</label>
+        <input type="number" name="sales_1_month" placeholder="e.g. 55" required>
+
+        <button type="submit">Predict</button>
+    </form>
+
+    {% if prediction is not None %}
+        <div class="result {% if prediction == 1 %}danger{% else %}safe{% endif %}">
+
+            {% if prediction == 1 %}
+                ⚠️ High Risk of Backorder
+                <p>Demand is likely to exceed supply. Consider restocking.</p>
+            {% else %}
+                ✅ Stock is Safe
+                <p>Inventory is sufficient to meet expected demand.</p>
+            {% endif %}
+
+            <div class="prob">
+                Probability: {{ probability }}%
+            </div>
+
+            <!-- Risk Bar -->
+            <div class="bar-container">
+                <div class="bar"
+                     style="
+                        width: {{ probability }}%;
+                        background: {% if prediction == 1 %}red{% else %}limegreen{% endif %};
+                     ">
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Graph -->
+        <canvas id="myChart" width="300" height="200"></canvas>
+
+        <script>
+            const ctx = document.getElementById('myChart');
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Inventory', 'Forecast', 'Sales'],
+                    datasets: [{
+                        label: 'Values',
+                        data: [
+                            {{ inv|default:0 }},
+                            {{ forecast|default:0 }},
+                            {{ sales|default:0 }}
+                        ],
+                        backgroundColor: [
+                            '#007bff',
+                            '#ffc107',
+                            '#28a745'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        </script>
+    {% endif %}
+</div>
+
+</body>
+</html>
